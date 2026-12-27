@@ -234,6 +234,44 @@ class OrderService {
       items: order.items,
     };
   }
+
+  async addOrderNote({ actor, orderId, note }) {
+    if (!actor) {
+      const err = new Error('Unauthorized');
+      err.status = 401;
+      throw err;
+    }
+    return this.repo.withTransaction(async (tx) => {
+      const order = tx.getOrderWithItems(orderId);
+      if (!order) {
+        const err = new Error('Order not found');
+        err.status = 404;
+        throw err;
+      }
+      const updated = tx.updateOrder(order.id, { note }, order.version);
+      this.logger.info('Order note added', { orderId: order.id, actorId: actor.sub, note });
+      return updated;
+    });
+  }
+
+  listInvoiceSummaries({ actor, includeAll = false, status } = {}) {
+    if (!actor) {
+      const err = new Error('Unauthorized');
+      err.status = 401;
+      throw err;
+    }
+    const rows = includeAll
+      ? this.repo.listAllOrders({ status, limit: 100, offset: 0 }).orders
+      : this.repo.listOrdersByUser(actor.sub, { status, limit: 100, offset: 0 }).orders;
+    return rows.map((order) => ({
+      invoiceId: `inv_${order.id}`,
+      orderId: order.id,
+      status: order.status,
+      currency: order.currency,
+      amountDueMinor: order.totalMinor,
+      issuedAt: order.createdAt || null,
+    }));
+  }
 }
 
 // Intentional subtle rounding bug: loses/gains cents when totalMinor is not divisible by parts (e.g. 100 / 3).

@@ -14,6 +14,7 @@ const {
   verifySessionToken,
 } = require('../auth/session');
 const { createRouter } = require('./router');
+const { formatOrdersCsv, parseExportDateRange } = require('../services/export');
 
 function parsePositiveInt(raw, fallback, max = 100) {
   if (raw === undefined || raw === null || raw === '') return fallback;
@@ -148,6 +149,52 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       reason: body && body.reason,
     });
     return send(200, { order: updated });
+  });
+
+  router.post('/orders/:id/notes', async ({ headers, params, body }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const updated = await orderService.addOrderNote({
+      actor,
+      orderId: params.id,
+      note: body && body.note,
+    });
+    return send(200, { order: updated });
+  });
+
+  router.get('/orders/export', async ({ headers, query }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const range = parseExportDateRange(query.from, query.to);
+    const result = hasPermission(actor.role, 'orders:read_all')
+      ? repo.listAllOrders({ limit: 100, offset: 0 })
+      : repo.listOrdersByUser(actor.sub, { limit: 100, offset: 0 });
+    const filtered = (result.orders || []).filter((order) => {
+      const ts = order.createdAt ? new Date(order.createdAt).getTime() : 0;
+      if (range.fromMs !== null && ts < range.fromMs) return false;
+      if (range.toMs !== null && ts > range.toMs) return false;
+      return true;
+    });
+    return {
+      status: 200,
+      headers: {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': 'attachment; filename="orders.csv"',
+      },
+      body: formatOrdersCsv(filtered),
+    };
+  });
+
+  router.get('/billing/invoices', async ({ headers, query }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const includeAll = query.all === 'true';
+    const invoices = orderService.listInvoiceSummaries({
+      actor,
+      includeAll,
+      status: typeof query.status === 'string' ? query.status : undefined,
+    });
+    return send(200, { invoices });
   });
 
   router.post('/billing/subscribe', async ({ headers, body }) => {
