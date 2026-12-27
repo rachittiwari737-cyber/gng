@@ -1,0 +1,14 @@
+{
+  "name": "orderflow-api",
+  "version": "1.2.0",
+  "description": "Order, inventory, auth, and subscription billing service built with zero-dependency Node.js for PRIX AI testing.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
