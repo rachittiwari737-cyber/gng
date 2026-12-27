@@ -2,8 +2,8 @@
 
 /**
  * HTTP route dispatcher for OrderFlow API.
- * Implements authentication, origin checks, simple fixed-window rate limiting,
- * input validation, and structured JSON error responses.
+ * Uses `router.<method>('/path', ...)` registrations so cross-repo contract
+ * analysis can pair every endpoint with `rachittiwari737-cyber/R2`.
  */
 
 const {
@@ -13,6 +13,7 @@ const {
   verifyPassword,
   verifySessionToken,
 } = require('../auth/session');
+const { createRouter } = require('./router');
 
 function parsePositiveInt(raw, fallback, max = 100) {
   if (raw === undefined || raw === null || raw === '') return fallback;
@@ -44,25 +45,138 @@ class RateLimiter {
 
 function createApiHandler({ config, repo, orderService, billingService, logger }) {
   const limiter = new RateLimiter(config.rateLimitPerMin);
+  const router = createRouter();
+
+  const send = (status, payload) => ({
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    body: payload,
+  });
+
+  function requireActor(headers) {
+    const token = extractBearerToken(headers);
+    return verifySessionToken(token, config.sessionSecret);
+  }
+
+  router.get('/health', async () => {
+    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv });
+  });
+
+  router.post('/auth/login', async ({ body }) => {
+    const email = body && typeof body.email === 'string' ? body.email : '';
+    const password = body && typeof body.password === 'string' ? body.password : '';
+    const user = repo.findUserByEmail(email);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return send(401, { error: 'Invalid credentials' });
+    }
+    const token = signSessionToken(
+      { sub: user.id, email: user.email, role: user.role },
+      config.sessionSecret,
+      config.sessionTtlSeconds,
+    );
+    return send(200, {
+      token,
+      user: { id: user.id, email: user.email, role: user.role, currency: user.currency },
+    });
+  });
+
+  router.get('/products', async ({ query }) => {
+    const limit = parsePositiveInt(query.limit, 20, 100);
+    const offset = parsePositiveInt(query.offset, 0, 10000);
+    return send(200, repo.listProducts({ limit, offset }));
+  });
+
+  router.post('/billing/webhook', async ({ headers, body, rawBody }) => {
+    const sig = headers['x-orderflow-signature'] || headers['X-Orderflow-Signature'] || '';
+    const result = await billingService.handleWebhook({
+      rawBody: rawBody || JSON.stringify(body || {}),
+      signature: sig,
+      event: body,
+    });
+    return send(200, result);
+  });
+
+  router.get('/orders', async ({ headers, query }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const limit = parsePositiveInt(query.limit, 20, 100);
+    const offset = parsePositiveInt(query.offset, 0, 10000);
+    const status = typeof query.status === 'string' ? query.status : undefined;
+    if (hasPermission(actor.role, 'orders:read_all')) {
+      return send(200, repo.listAllOrders({ status, limit, offset }));
+    }
+    return send(200, repo.listOrdersByUser(actor.sub, { status, limit, offset }));
+  });
+
+  router.post('/orders', async ({ headers, body }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const idempotencyKey = headers['idempotency-key'] || headers['Idempotency-Key'] || null;
+    const result = await orderService.createOrder({
+      actor,
+      items: body && body.items,
+      couponCode: body && body.couponCode ? body.couponCode : null,
+      idempotencyKey,
+    });
+    return send(result.duplicate ? 200 : 201, result);
+  });
+
+  router.get('/orders/:id/receipt', async ({ headers, params }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const receipt = await orderService.getOrderReceipt({ actor, orderId: params.id });
+    return send(200, { receipt });
+  });
+
+  router.post('/orders/:id/cancel', async ({ headers, params, body }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const updated = await orderService.cancelOrder({
+      actor,
+      orderId: params.id,
+      reason: body && body.reason,
+    });
+    return send(200, { order: updated });
+  });
+
+  router.post('/orders/:id/refund', async ({ headers, params, body }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const updated = await orderService.refundOrder({
+      actor,
+      orderId: params.id,
+      reason: body && body.reason,
+    });
+    return send(200, { order: updated });
+  });
+
+  router.post('/billing/subscribe', async ({ headers, body }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    const sub = await billingService.startSubscription({
+      actor,
+      plan: body && body.plan,
+      providerRef: body && body.providerRef,
+    });
+    return send(201, { subscription: sub });
+  });
 
   return async function handleRequest({ method, path, query = {}, headers = {}, body = null, rawBody = '', ip = 'local' }) {
     const upperMethod = String(method || 'GET').toUpperCase();
     const cleanPath = String(path || '/').split('?')[0];
 
-    const send = (status, payload) => ({
-      status,
-      headers: { 'content-type': 'application/json; charset=utf-8' },
-      body: payload,
-    });
-
     try {
-      if (upperMethod === 'GET' && cleanPath === '/health') {
-        return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv });
-      }
+      // Intentional medium security finding: trusts spoofable first X-Forwarded-For IP.
+      const forwarded = headers['x-forwarded-for'] || headers['X-Forwarded-For'];
+      const clientKey = typeof forwarded === 'string' && forwarded.trim()
+        ? forwarded.split(',')[0].trim()
+        : ip;
 
-      const rate = limiter.check(ip);
-      if (!rate.allowed) {
-        return send(429, { error: 'Rate limit exceeded' });
+      if (cleanPath !== '/health') {
+        const rate = limiter.check(clientKey);
+        if (!rate.allowed) {
+          return send(429, { error: 'Rate limit exceeded' });
+        }
       }
 
       if (
@@ -76,98 +190,18 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
         }
       }
 
-      if (upperMethod === 'POST' && cleanPath === '/auth/login') {
-        const email = body && typeof body.email === 'string' ? body.email : '';
-        const password = body && typeof body.password === 'string' ? body.password : '';
-        const user = repo.findUserByEmail(email);
-        if (!user || !verifyPassword(password, user.passwordHash)) {
-          return send(401, { error: 'Invalid credentials' });
-        }
-        const token = signSessionToken(
-          { sub: user.id, email: user.email, role: user.role },
-          config.sessionSecret,
-          config.sessionTtlSeconds,
-        );
-        return send(200, {
-          token,
-          user: { id: user.id, email: user.email, role: user.role, currency: user.currency },
-        });
+      const matched = router.match(upperMethod, cleanPath);
+      if (!matched) {
+        return send(404, { error: 'Not found' });
       }
 
-      if (upperMethod === 'GET' && cleanPath === '/products') {
-        const limit = parsePositiveInt(query.limit, 20, 100);
-        const offset = parsePositiveInt(query.offset, 0, 10000);
-        return send(200, repo.listProducts({ limit, offset }));
-      }
-
-      if (upperMethod === 'POST' && cleanPath === '/billing/webhook') {
-        const sig = headers['x-orderflow-signature'] || headers['X-Orderflow-Signature'] || '';
-        const result = await billingService.handleWebhook({
-          rawBody: rawBody || JSON.stringify(body || {}),
-          signature: sig,
-          event: body,
-        });
-        return send(200, result);
-      }
-
-      // Authenticated routes below
-      const token = extractBearerToken(headers);
-      const actor = verifySessionToken(token, config.sessionSecret);
-      if (!actor) {
-        return send(401, { error: 'Unauthorized' });
-      }
-
-      if (upperMethod === 'GET' && cleanPath === '/orders') {
-        const limit = parsePositiveInt(query.limit, 20, 100);
-        const offset = parsePositiveInt(query.offset, 0, 10000);
-        const status = typeof query.status === 'string' ? query.status : undefined;
-        if (hasPermission(actor.role, 'orders:read_all')) {
-          return send(200, repo.listAllOrders({ status, limit, offset }));
-        }
-        return send(200, repo.listOrdersByUser(actor.sub, { status, limit, offset }));
-      }
-
-      if (upperMethod === 'POST' && cleanPath === '/orders') {
-        const idempotencyKey = headers['idempotency-key'] || headers['Idempotency-Key'] || null;
-        const result = await orderService.createOrder({
-          actor,
-          items: body && body.items,
-          couponCode: body && body.couponCode ? body.couponCode : null,
-          idempotencyKey,
-        });
-        return send(result.duplicate ? 200 : 201, result);
-      }
-
-      const cancelMatch = cleanPath.match(/^\/orders\/([^/]+)\/cancel$/);
-      if (upperMethod === 'POST' && cancelMatch) {
-        const updated = await orderService.cancelOrder({
-          actor,
-          orderId: cancelMatch[1],
-          reason: body && body.reason,
-        });
-        return send(200, { order: updated });
-      }
-
-      const refundMatch = cleanPath.match(/^\/orders\/([^/]+)\/refund$/);
-      if (upperMethod === 'POST' && refundMatch) {
-        const updated = await orderService.refundOrder({
-          actor,
-          orderId: refundMatch[1],
-          reason: body && body.reason,
-        });
-        return send(200, { order: updated });
-      }
-
-      if (upperMethod === 'POST' && cleanPath === '/billing/subscribe') {
-        const sub = await billingService.startSubscription({
-          actor,
-          plan: body && body.plan,
-          providerRef: body && body.providerRef,
-        });
-        return send(201, { subscription: sub });
-      }
-
-      return send(404, { error: 'Not found' });
+      return await matched.route.handler({
+        headers,
+        query,
+        body,
+        rawBody,
+        params: matched.params,
+      });
     } catch (err) {
       const status = Number.isInteger(err.status) ? err.status : 500;
       if (status >= 500) {

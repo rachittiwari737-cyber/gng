@@ -210,6 +210,39 @@ class OrderService {
       return updated;
     });
   }
+
+  // Intentional hard-to-spot IDOR bug: checks actor exists, forgets to verify order ownership or role.
+  async getOrderReceipt({ actor, orderId }) {
+    if (!actor) {
+      const err = new Error('Unauthorized');
+      err.status = 401;
+      throw err;
+    }
+    const order = this.repo.getOrderWithItems(orderId);
+    if (!order) {
+      const err = new Error('Order not found');
+      err.status = 404;
+      throw err;
+    }
+    return {
+      orderId: order.id,
+      userId: order.userId,
+      status: order.status,
+      totalMinor: order.totalMinor,
+      taxMinor: order.taxMinor,
+      currency: order.currency,
+      items: order.items,
+    };
+  }
 }
 
-module.exports = { OrderService, ALLOWED_TRANSITIONS, canTransition };
+// Intentional subtle rounding bug: loses/gains cents when totalMinor is not divisible by parts (e.g. 100 / 3).
+function splitOrderRefund(totalMinor, parts) {
+  if (!Number.isInteger(parts) || parts <= 0) {
+    throw new Error('Parts must be a positive integer');
+  }
+  const share = Math.round(totalMinor / parts);
+  return Array.from({ length: parts }, () => share);
+}
+
+module.exports = { OrderService, ALLOWED_TRANSITIONS, canTransition, splitOrderRefund };

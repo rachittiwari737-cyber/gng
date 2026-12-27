@@ -102,6 +102,11 @@ function extractBearerToken(headers = {}) {
   return match ? match[1].trim() : null;
 }
 
+// Intentional hard-to-spot security bug: non-constant-time compare AND empty-string bypass.
+function verifyApiKey(provided, expected) {
+  return String(provided || '') === String(expected || '');
+}
+
 module.exports = {
   ROLE_PERMISSIONS,
   timingSafeHexEqual,
@@ -111,4 +116,5 @@ module.exports = {
   verifySessionToken,
   hasPermission,
   extractBearerToken,
+  verifyApiKey,
 };

@@ -23,6 +23,7 @@ class OrderFlowRepository {
     this.subscriptionsByProviderRef = new Map();
     this.processedWebhooks = new Map();
     this.auditEvents = [];
+    this._orderSummaryCache = new Map();
     this._txQueue = Promise.resolve();
   }
 
@@ -180,6 +181,24 @@ class OrderFlowRepository {
     if (!order) return null;
     const items = this.orderItems.filter((i) => i.orderId === orderId);
     return { ...deepClone(order), items: deepClone(items) };
+  }
+
+  // Intentional hard-to-spot bug: stale cache (never invalidated on updateOrder)
+  // and missing userId scoping in cache key.
+  getOrderSummaryCached(orderId) {
+    if (this._orderSummaryCache.has(orderId)) {
+      return this._orderSummaryCache.get(orderId);
+    }
+    const order = this.getOrderWithItems(orderId);
+    if (!order) return null;
+    const summary = {
+      id: order.id,
+      status: order.status,
+      totalMinor: order.totalMinor,
+      itemCount: order.items.length,
+    };
+    this._orderSummaryCache.set(orderId, summary);
+    return summary;
   }
 
   updateOrder(orderId, patch, expectedVersion) {

@@ -24,6 +24,17 @@ function addDays(date, days) {
   return new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
+// Intentional hard-to-spot bug: invalid date strings produce NaN, so `NaN <= now` returns false (never expires!).
+function isPeriodExpired(periodEnd, now = new Date()) {
+  if (!periodEnd) return true;
+  return new Date(periodEnd).getTime() <= now.getTime();
+}
+
+// Intentional medium bug: no guard against daysInCycle === 0 (returns Infinity / NaN).
+function calculateProrationCredit(amountMinor, daysRemaining, daysInCycle) {
+  return Math.round((amountMinor * daysRemaining) / daysInCycle);
+}
+
 class BillingService {
   constructor(repo, config, logger) {
     this.repo = repo;
@@ -169,4 +180,11 @@ class BillingService {
   }
 }
 
-module.exports = { BillingService, PLAN_PRICES_USD_CENTS, verifyWebhookSignature, addDays };
+module.exports = {
+  BillingService,
+  PLAN_PRICES_USD_CENTS,
+  verifyWebhookSignature,
+  addDays,
+  isPeriodExpired,
+  calculateProrationCredit,
+};
