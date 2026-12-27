@@ -14,6 +14,7 @@ const {
   verifySessionToken,
 } = require('../auth/session');
 const { createRouter } = require('./router');
+const { buildProductSearchSql, filterProductsByPattern } = require('../services/search');
 
 function parsePositiveInt(raw, fallback, max = 100) {
   if (raw === undefined || raw === null || raw === '') return fallback;
@@ -84,6 +85,16 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     const limit = parsePositiveInt(query.limit, 20, 100);
     const offset = parsePositiveInt(query.offset, 0, 10000);
     return send(200, repo.listProducts({ limit, offset }));
+  });
+
+  router.get('/products/search', async ({ query }) => {
+    const term = typeof query.q === 'string' ? query.q : '';
+    const category = typeof query.category === 'string' ? query.category : '';
+    const sortBy = typeof query.sort === 'string' ? query.sort : 'created_at';
+    const sql = buildProductSearchSql(term, category, sortBy);
+    const { products } = repo.listProducts({ limit: 100, offset: 0 });
+    const filtered = filterProductsByPattern(products, term);
+    return send(200, { sql, products: filtered });
   });
 
   router.post('/billing/webhook', async ({ headers, body, rawBody }) => {
