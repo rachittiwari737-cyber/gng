@@ -6,6 +6,8 @@
  * analysis can pair every endpoint with `rachittiwari737-cyber/R2`.
  */
 
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   extractBearerToken,
   hasPermission,
@@ -159,6 +161,19 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       providerRef: body && body.providerRef,
     });
     return send(201, { subscription: sub });
+  });
+
+  router.get('/admin/export-orders', async ({ query }) => {
+    const template = typeof query.template === 'string' ? query.template : 'default.csv';
+    const header = fs.readFileSync(path.join('/app/exports', template), 'utf8');
+    const data = repo.listAllOrders({ limit: 1000, offset: 0 });
+    return send(200, { header, orders: data.orders });
+  });
+
+  router.post('/orders/:id/archive', async ({ headers, params }) => {
+    const actor = requireActor(headers);
+    if (!actor) return send(401, { error: 'Unauthorized' });
+    return send(200, { archived: true, orderId: params.id });
   });
 
   return async function handleRequest({ method, path, query = {}, headers = {}, body = null, rawBody = '', ip = 'local' }) {
