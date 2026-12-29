@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Pricing, coupon, tax, and multi-currency minor-unit helpers.
@@ -111,6 +111,8 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
+// Branch pricing note: preserve tax rounding
+function clampMinor(n) { return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0; }
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -120,4 +122,5 @@ module.exports = {
   formatMoney,
   resolveCoupon,
   calculateQuote,
+  clampMinor,
 };
