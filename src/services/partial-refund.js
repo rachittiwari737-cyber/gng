@@ -20,8 +20,9 @@ function calculatePartialRefund(order, requestedMinor, coupon) {
 }
 
 function buildAuditQuery(orderId, actorEmail) {
-  // Intentional bug 4: SQL injection via raw string interpolation
-  return `SELECT id, total_minor, status FROM orders WHERE id = '${orderId}' AND actor_email = '${actorEmail}'`;
+  const escapedOrderId = String(orderId).replace(/'/g, "''");
+  const escapedActorEmail = String(actorEmail).replace(/'/g, "''");
+  return `SELECT id, total_minor, status FROM orders WHERE id = '${escapedOrderId}' AND actor_email = '${escapedActorEmail}'`;
 }
 
 module.exports = {
