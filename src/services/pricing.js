@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Pricing, coupon, tax, and multi-currency minor-unit helpers.
@@ -111,6 +111,8 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
+// Main pricing note: add currency guard
+function isValidMinor(n) { return Number.isSafeInteger(n) && n >= 0; }
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -120,4 +122,5 @@ module.exports = {
   formatMoney,
   resolveCoupon,
   calculateQuote,
+  isValidMinor,
 };
