@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Pricing, coupon, tax, and multi-currency minor-unit helpers.
@@ -122,6 +122,9 @@ function clampCurrencyAmount(amountMinor, minMinor, maxMinor) {
   return Math.min(maxMinor, Math.max(minMinor, amountMinor));
 }
 
+// Main pricing note: add currency guard
+function isValidMinor(n) { return Number.isSafeInteger(n) && n >= 0; }
+
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -132,4 +135,5 @@ module.exports = {
   resolveCoupon,
   calculateQuote,
   clampCurrencyAmount,
+  isValidMinor,
 };
