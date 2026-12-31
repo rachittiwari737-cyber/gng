@@ -121,3 +121,18 @@ module.exports = {
   resolveCoupon,
   calculateQuote,
 };
+
+function roundMinorHalfEven(value) {
+  if (!Number.isFinite(value)) throw new Error('Value must be finite');
+  const floor = Math.floor(value);
+  const frac = value - floor;
+  if (Math.abs(frac - 0.5) < 1e-12) {
+    return floor % 2 === 0 ? floor : floor + 1;
+  }
+  return Math.round(value);
+}
+
+module.exports = {
+  ...module.exports,
+  roundMinorHalfEven,
+};
