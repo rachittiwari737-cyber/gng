@@ -111,6 +111,14 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
+// R3 conflict branch helper: round minor units up to nearest step
+function roundUpToStep(amountMinor, stepMinor) {
+  if (!Number.isSafeInteger(amountMinor) || !Number.isSafeInteger(stepMinor) || stepMinor <= 0) {
+    throw new Error('Invalid rounding step inputs');
+  }
+  return Math.ceil(amountMinor / stepMinor) * stepMinor;
+}
+
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -120,4 +128,5 @@ module.exports = {
   formatMoney,
   resolveCoupon,
   calculateQuote,
+  roundUpToStep,
 };
