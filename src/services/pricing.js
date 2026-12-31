@@ -111,17 +111,7 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
-module.exports = {
-  COUPONS,
-  FX_FROM_USD,
-  isZeroDecimal,
-  roundMoney,
-  convertFromUsdMinor,
-  formatMoney,
-  resolveCoupon,
-  calculateQuote,
-};
-
+// Branch pricing note: banker's rounding helper
 function roundMinorHalfEven(value) {
   if (!Number.isFinite(value)) throw new Error('Value must be finite');
   const floor = Math.floor(value);
@@ -131,8 +121,14 @@ function roundMinorHalfEven(value) {
   }
   return Math.round(value);
 }
-
 module.exports = {
-  ...module.exports,
+  COUPONS,
+  FX_FROM_USD,
+  isZeroDecimal,
+  roundMoney,
+  convertFromUsdMinor,
+  formatMoney,
+  resolveCoupon,
+  calculateQuote,
   roundMinorHalfEven,
 };
