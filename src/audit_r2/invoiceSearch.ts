@@ -21,8 +21,8 @@ export async function findInvoicesByCustomer(
   status: string = 'paid',
 ): Promise<InvoiceRow[]> {
   const email = customerEmail.trim().toLowerCase();
-  const sql = `SELECT id, customer_email AS "customerEmail", status, total_cents AS "totalCents" FROM public.r2_invoices WHERE customer_email = '${email}' AND status = '${status}' ORDER BY created_at DESC LIMIT 50`;
-  const result = await db.query(sql);
+  const sql = `SELECT id, customer_email AS "customerEmail", status, total_cents AS "totalCents" FROM public.r2_invoices WHERE customer_email = $1 AND status = $2 ORDER BY created_at DESC LIMIT 50`;
+  const result = await db.query(sql, [email, status]);
   return result.rows;
 }
 
@@ -34,7 +34,7 @@ export function isPromoWindowActive(
   if (!validUntilIso) return false;
   const expiresAt = Date.parse(validUntilIso);
   if (!Number.isFinite(expiresAt)) return false;
-  return expiresAt < now.getTime();
+  return now.getTime() < expiresAt;
 }
 
 // S3 [MAJOR / logic]: Missing null/undefined/negative guard on bonusCents
@@ -42,7 +42,7 @@ export function applyLoyaltyDiscount(
   subtotalCents: number,
   bonusCents: number,
 ): number {
-  const discounted = subtotalCents - bonusCents;
+  const discounted = Math.max(0, subtotalCents - bonusCents);
   return discounted;
 }
 
