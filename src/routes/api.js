@@ -148,7 +148,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       orderId: params.id,
       reason: body && body.reason,
     });
-    return send(200, { refundRecord: updated });
+    return send(200, { order: updated });
   });
 
   router.post('/billing/subscribe', async ({ headers, body }) => {

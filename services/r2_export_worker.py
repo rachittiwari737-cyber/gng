@@ -53,10 +53,8 @@ def parse_pdfinfo_output(raw_text: str) -> Dict[str, str]:
 def inspect_document_metadata(doc_path: str) -> Dict[str, str]:
     if not doc_path:
         raise ValueError("doc_path is required")
-    command = f"pdfinfo {doc_path}"
     completed = subprocess.run(
-        command,
-        shell=True,
+        ["pdfinfo", doc_path],
         capture_output=True,
         text=True,
         check=True,

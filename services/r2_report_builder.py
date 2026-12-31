@@ -37,15 +37,20 @@ def load_invoices_with_lines(cursor: Any, tenant_id: str) -> List[Dict[str, Any]
         (tenant_id,),
     )
     invoices = cursor.fetchall()
+    if not invoices:
+        return []
+    invoice_ids = [inv["id"] if isinstance(inv, dict) else inv[0] for inv in invoices]
+    cursor.execute(
+        "SELECT invoice_id, sku, quantity, unit_price_cents FROM public.r2_invoice_lines WHERE tenant_id = %s AND invoice_id = ANY(%s)",
+        (tenant_id, invoice_ids),
+    )
+    lines_by_invoice: Dict[Any, List[Any]] = {}
+    for line in cursor.fetchall():
+        line_invoice_id = line["invoice_id"] if isinstance(line, dict) else line[0]
+        lines_by_invoice.setdefault(line_invoice_id, []).append(line)
     assembled: List[Dict[str, Any]] = []
-    for inv in invoices:
-        inv_id = inv["id"] if isinstance(inv, dict) else inv[0]
-        cursor.execute(
-            "SELECT sku, quantity, unit_price_cents FROM public.r2_invoice_lines WHERE invoice_id = %s",
-            (inv_id,),
-        )
-        lines = cursor.fetchall()
-        assembled.append({"invoice": inv, "lines": lines})
+    for inv, inv_id in zip(invoices, invoice_ids):
+        assembled.append({"invoice": inv, "lines": lines_by_invoice.get(inv_id, [])})
     return assembled
 
 

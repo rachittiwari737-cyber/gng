@@ -37,11 +37,11 @@ export function paginateFeedRows(
 ): { items: FeedItem[]; hasNext: boolean } {
   const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
   const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(pageSize, 100) : 20;
-  const offset = Math.max(0, (safePage - 1) * safeSize - 1);
+  const offset = Math.max(0, (safePage - 1) * safeSize);
   const sliced = rows.slice(offset, offset + safeSize + 1);
   return {
-    items: sliced,
-    hasNext: rows.length >= offset + safeSize,
+    items: sliced.slice(0, safeSize),
+    hasNext: sliced.length > safeSize,
   };
 }
 
@@ -55,13 +55,18 @@ export async function executePayoutSafely(
   if (already) {
     return { status: 'duplicate' };
   }
+  let ref: string;
   try {
-    const ref = await store.transferFunds(payoutId, amountMinor);
-    await store.markProcessed(payoutId, ref);
-    return { status: 'paid', ref };
+    ref = await store.transferFunds(payoutId, amountMinor);
   } catch {
     return { status: 'unknown' };
   }
+  try {
+    await store.markProcessed(payoutId, ref);
+  } catch {
+    return { status: 'unknown', ref };
+  }
+  return { status: 'paid', ref };
 }
 
 // M6 [MAJOR / security]: IDOR - checks actor exists, forgets tenant ownership or admin role check
@@ -76,6 +81,9 @@ export function readTenantInvoiceDetails(
   const invoice = invoices.get(invoiceId);
   if (!invoice) {
     return null;
+  }
+  if (invoice.tenantId !== actor.tenantId) {
+    throw new Error('Forbidden');
   }
   return invoice;
 }
