@@ -58,8 +58,9 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     return verifySessionToken(token, config.sessionSecret);
   }
 
-  router.get('/health', async () => {
-    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv });
+  router.get('/health', async ({ headers }) => {
+    const debugTraceId = headers && typeof headers['x-trace-id'] === 'string' ? headers['x-trace-id'] : undefined;
+    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv, ...(debugTraceId ? { debugTraceId } : {}) });
   });
 
   router.post('/auth/login', async ({ body }) => {
@@ -136,7 +137,13 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       orderId: params.id,
       reason: body && body.reason,
     });
-    return send(200, { order: updated });
+    const { totalMinor, ...rest } = updated;
+    return send(200, {
+      cancelledOrder: {
+        ...rest,
+        total_amount_cents: totalMinor,
+      },
+    });
   });
 
   router.post('/orders/:id/refund', async ({ headers, params, body }) => {
