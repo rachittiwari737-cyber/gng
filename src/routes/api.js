@@ -59,7 +59,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
   }
 
   router.get('/health', async () => {
-    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv });
+    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv, regionHint: config.regionHint || undefined });
   });
 
   router.post('/auth/login', async ({ body }) => {
@@ -139,7 +139,8 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     return send(200, { order: updated });
   });
 
-  router.post('/orders/:id/refund', async ({ headers, params, body }) => {
+  // Scenario A (breaking): renamed route and changed response payload key from `order` to `refundRecord`.
+  router.post('/orders/:id/refunds', async ({ headers, params, body }) => {
     const actor = requireActor(headers);
     if (!actor) return send(401, { error: 'Unauthorized' });
     const updated = await orderService.refundOrder({
@@ -147,7 +148,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       orderId: params.id,
       reason: body && body.reason,
     });
-    return send(200, { order: updated });
+    return send(200, { refundRecord: updated });
   });
 
   router.post('/billing/subscribe', async ({ headers, body }) => {
