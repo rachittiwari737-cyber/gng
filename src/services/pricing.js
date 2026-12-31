@@ -111,6 +111,17 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
+// Conflict branch helper: clamp currency amounts safely
+function clampCurrencyAmount(amountMinor, minMinor, maxMinor) {
+  if (!Number.isSafeInteger(amountMinor) || !Number.isSafeInteger(minMinor) || !Number.isSafeInteger(maxMinor)) {
+    throw new Error('Currency bounds must be safe integers');
+  }
+  if (minMinor > maxMinor) {
+    throw new Error('minMinor cannot exceed maxMinor');
+  }
+  return Math.min(maxMinor, Math.max(minMinor, amountMinor));
+}
+
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -120,4 +131,5 @@ module.exports = {
   formatMoney,
   resolveCoupon,
   calculateQuote,
+  clampCurrencyAmount,
 };
