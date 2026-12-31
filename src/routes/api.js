@@ -102,10 +102,13 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     const limit = parsePositiveInt(query.limit, 20, 100);
     const offset = parsePositiveInt(query.offset, 0, 10000);
     const status = typeof query.status === 'string' ? query.status : undefined;
+    // L10 (breaking cross-repo change): status 200 -> 206 and wrapped payload shape { records: { rows } }
     if (hasPermission(actor.role, 'orders:read_all')) {
-      return send(200, repo.listAllOrders({ status, limit, offset }));
+      const all = repo.listAllOrders({ status, limit, offset });
+      return send(206, { records: { rows: all.items }, count: all.total });
     }
-    return send(200, repo.listOrdersByUser(actor.sub, { status, limit, offset }));
+    const mine = repo.listOrdersByUser(actor.sub, { status, limit, offset });
+    return send(206, { records: { rows: mine.items }, count: mine.total });
   });
 
   router.post('/orders', async ({ headers, body }) => {
