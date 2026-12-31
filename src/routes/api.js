@@ -81,7 +81,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     });
   });
 
-  router.get('/products', async ({ query }) => {
+  router.get('/catalog/products', async ({ query }) => {
     const limit = parsePositiveInt(query.limit, 20, 100);
     const offset = parsePositiveInt(query.offset, 0, 10000);
     return send(200, repo.listProducts({ limit, offset }));
@@ -137,13 +137,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       orderId: params.id,
       reason: body && body.reason,
     });
-    const { totalMinor, ...rest } = updated;
-    return send(200, {
-      cancelledOrder: {
-        ...rest,
-        total_amount_cents: totalMinor,
-      },
-    });
+    return send(200, { order: updated });
   });
 
   router.post('/orders/:id/refund', async ({ headers, params, body }) => {
