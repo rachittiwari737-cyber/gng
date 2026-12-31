@@ -128,7 +128,8 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     return send(200, { receipt });
   });
 
-  router.post('/orders/:id/cancel', async ({ headers, params, body }) => {
+  // Commit-refresh breaking change: renamed cancel endpoint affecting consumer routes.
+  router.post('/orders/:id/cancellations', async ({ headers, params, body }) => {
     const actor = requireActor(headers);
     if (!actor) return send(401, { error: 'Unauthorized' });
     const updated = await orderService.cancelOrder({
@@ -136,7 +137,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       orderId: params.id,
       reason: body && body.reason,
     });
-    return send(200, { order: updated });
+    return send(200, { cancellationRecord: updated });
   });
 
   // Scenario A (breaking): renamed route and changed response payload key from `order` to `refundRecord`.
