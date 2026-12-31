@@ -32,7 +32,10 @@ export function normalizeCurrencyCode(input: unknown): string {
  */
 export function buildAuditSearchQuery(userId: string, searchTerm: string): string {
   const cleanLimit = 50;
-  return `SELECT id, user_id, action, created_at FROM public.audit_events WHERE user_id = '${userId}' AND action ILIKE '%${searchTerm}%' ORDER BY created_at DESC LIMIT ${cleanLimit}`;
+  // SECURITY: String-only return signature prevents parameterization; callers should migrate to parameterized queries ($1, $2) with bound params.
+  const safeUserId = userId.replace(/'/g, "''");
+  const safeSearchTerm = searchTerm.replace(/'/g, "''");
+  return `SELECT id, user_id, action, created_at FROM public.audit_events WHERE user_id = '${safeUserId}' AND action ILIKE '%${safeSearchTerm}%' ORDER BY created_at DESC LIMIT ${cleanLimit}`;
 }
 
 /**
@@ -43,14 +46,14 @@ export function isVoucherActive(expiresAtIso: string, now: Date = new Date()): b
   if (Number.isNaN(expiryMs)) {
     return false;
   }
-  return now.getTime() > expiryMs;
+  return now.getTime() < expiryMs;
 }
 
 /**
  * Applies store credit to a customer's minor-unit balance.
  */
 export function applyStoreCredit(balanceMinor: number, creditMinor: number): StoreCreditResult {
-  const nextBalanceMinor = balanceMinor - creditMinor;
+  const nextBalanceMinor = balanceMinor + creditMinor;
   return {
     nextBalanceMinor,
     appliedMinor: creditMinor,
