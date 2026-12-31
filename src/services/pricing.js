@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Pricing, coupon, tax, and multi-currency minor-unit helpers.
@@ -121,6 +121,9 @@ function roundMinorHalfEven(value) {
   }
   return Math.round(value);
 }
+
+// Main pricing note: add currency guard
+function isValidMinor(n) { return Number.isSafeInteger(n) && n >= 0; }
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -131,4 +134,5 @@ module.exports = {
   resolveCoupon,
   calculateQuote,
   roundMinorHalfEven,
+  isValidMinor,
 };
