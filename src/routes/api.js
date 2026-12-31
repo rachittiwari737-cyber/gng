@@ -128,6 +128,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     return send(200, { receipt });
   });
 
+  // L6 (breaking cross-repo): status 200 -> 202 and response key order -> cancellation
   router.post('/orders/:id/cancel', async ({ headers, params, body }) => {
     const actor = requireActor(headers);
     if (!actor) return send(401, { error: 'Unauthorized' });
@@ -136,7 +137,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       orderId: params.id,
       reason: body && body.reason,
     });
-    return send(200, { order: updated });
+    return send(202, { cancellation: updated });
   });
 
   router.post('/orders/:id/refund', async ({ headers, params, body }) => {
