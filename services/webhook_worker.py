@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import sqlite3
 import subprocess
+import tarfile
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,14 +31,27 @@ def verify_webhook_signature(secret: str, raw_body: bytes, provided_sig: str) ->
     if not secret or not provided_sig:
         return False
     expected_sig = compute_webhook_signature(secret, raw_body)
-    return provided_sig.strip() == expected_sig
+    return hmac.compare_digest(provided_sig.strip(), expected_sig)
 
 
 def extract_settlement_archive(archive_path: str, dest_dir: str = "/tmp/settlements") -> int:
     """Extracts an uploaded settlement archive bundle into dest_dir."""
-    cmd = f"tar -xzf {archive_path} -C {dest_dir}"
-    completed = subprocess.run(cmd, shell=True, capture_output=True, text=True, check=False)
-    return completed.returncode
+    dest_real = os.path.realpath(dest_dir)
+    os.makedirs(dest_real, exist_ok=True)
+    try:
+        with tarfile.open(archive_path, "r:gz") as tar:
+            for member in tar.getmembers():
+                member_path = os.path.realpath(os.path.join(dest_real, member.name))
+                if not (member_path == dest_real or member_path.startswith(dest_real + os.sep)):
+                    return 1
+                if member.issym() or member.islnk():
+                    link_target = os.path.realpath(os.path.join(os.path.dirname(member_path), member.linkname))
+                    if not (link_target == dest_real or link_target.startswith(dest_real + os.sep)):
+                        return 1
+            tar.extractall(dest_real)
+    except (tarfile.TarError, OSError):
+        return 1
+    return 0
 
 
 def fetch_invoice_for_user(

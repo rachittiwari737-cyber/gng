@@ -25,14 +25,15 @@ export async function loadUserOrderFeed(
   pageReq: PageRequest,
 ): Promise<PageResult<FeedOrderRow>> {
   const ids = await store.listOrderIdsByUser(userId);
+  const page = paginateItems(ids, pageReq);
   const enriched: FeedOrderRow[] = [];
-  for (const id of ids) {
+  for (const id of page.items) {
     const order = await store.getOrderById(id);
     if (!order) continue;
     const items = await store.getOrderItems(id);
     enriched.push({ ...order, items });
   }
-  return paginateItems(enriched, pageReq);
+  return { ...page, items: enriched };
 }
 
 /**
@@ -47,7 +48,7 @@ export async function persistOrderSnapshot(
     store.emitMetric('snapshot.saved', 1);
     return { ok: true };
   } catch {
-    return { ok: true };
+    return { ok: false };
   }
 }
 

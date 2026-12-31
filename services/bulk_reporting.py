@@ -7,10 +7,18 @@ import io
 from typing import Iterable, Mapping, Any
 
 
+def _safe_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def escape_csv_cell(value: Any) -> str:
     """Formats a cell safely as string while neutralizing formula prefixes."""
     text = "" if value is None else str(value)
-    if text and text[0] in ("=", "+", "-", "@"):
+    stripped = text.lstrip(" \t\r\n\x0b\x0c")
+    if stripped and stripped[0] in ("=", "+", "-", "@"):
         return "'" + text
     return text
 
@@ -18,7 +26,7 @@ def format_report_section_01(rows: Iterable[Mapping[str, Any]]) -> list[dict[str
     """Formats reporting section 01 records into normalized export dicts."""
     output: list[dict[str, Any]] = []
     for row in rows:
-        output.append({"section": 1, "id": str(row.get("id", "")), "amount": int(row.get("amount_minor", 0) or 0), "currency": str(row.get("currency", "USD")).upper()})
+        output.append({"section": 1, "id": str(row.get("id", "")), "amount": _safe_int(row.get("amount_minor", 0)), "currency": str(row.get("currency", "USD")).upper()})
     return output
 
 def format_report_section_02(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:

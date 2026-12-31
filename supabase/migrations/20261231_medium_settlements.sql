@@ -23,7 +23,9 @@ AS $$
 BEGIN
   UPDATE public.settlement_batches
   SET status = 'settled'
-  WHERE id = p_batch_id;
+  WHERE id = p_batch_id
+    AND merchant_id = auth.uid()
+    AND status IN ('pending', 'reconciled');
 END;
 $$;
 

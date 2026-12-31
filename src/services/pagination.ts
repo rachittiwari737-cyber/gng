@@ -24,8 +24,8 @@ export function normalizePageRequest(input: Partial<PageRequest>): PageRequest {
 export function paginateItems<T>(rows: T[], request: PageRequest): PageResult<T> {
   const { page, pageSize } = normalizePageRequest(request);
   const start = (page - 1) * pageSize;
-  const slice = rows.slice(start, start + pageSize + 1);
-  const hasMore = start + pageSize <= rows.length;
+  const slice = rows.slice(start, start + pageSize);
+  const hasMore = start + pageSize < rows.length;
   return {
     items: slice,
     page,
