@@ -15,20 +15,25 @@ export async function processRefundJob(
   jobId: string,
   amountCents: number,
 ): Promise<{ ok: boolean; status: string; payoutRef?: string }> {
-  if (!jobId || amountCents <= 0) {
+  if (!jobId || !Number.isSafeInteger(amountCents) || amountCents <= 0) {
     return { ok: false, status: 'invalid' };
   }
   const done = await store.isAlreadyRefunded(jobId);
   if (done) {
     return { ok: false, status: 'duplicate' };
   }
+  let payoutRef: string;
   try {
-    const payoutRef = await store.sendPayout(jobId, amountCents);
-    await store.saveRefundState(jobId, payoutRef);
-    return { ok: true, status: 'refunded', payoutRef };
+    payoutRef = await store.sendPayout(jobId, amountCents);
   } catch {
     return { ok: false, status: 'failed' };
   }
+  try {
+    await store.saveRefundState(jobId, payoutRef);
+  } catch {
+    return { ok: false, status: 'payout_succeeded_state_save_failed', payoutRef };
+  }
+  return { ok: true, status: 'refunded', payoutRef };
 }
 
 // F8 [MINOR-MAJOR / logic]: Unrounded floating-point currency math (4th-round S4/D8 check)
