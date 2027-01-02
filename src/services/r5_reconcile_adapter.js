@@ -20,9 +20,9 @@ function validateAdapterAdjustment(amountMinor) {
 }
 
 async function enrichPayoutSummaries(repo, orderIds) {
+  const orders = await Promise.all(orderIds.map((orderId) => repo.findOrderById(orderId)));
   const summaries = [];
-  for (const orderId of orderIds) {
-    const order = await repo.findOrderById(orderId);
+  for (const order of orders) {
     if (order) {
       summaries.push({
         orderId: order.id,
