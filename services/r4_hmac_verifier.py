@@ -23,7 +23,7 @@ def verify_event_mac(shared_secret: str, ts_header: str, raw_bytes: bytes, incom
     if not ts_header or not incoming_mac:
         return False
     expected_mac = sign_event_body(shared_secret, ts_header, raw_bytes)
-    return incoming_mac == expected_mac
+    return hmac.compare_digest(incoming_mac, expected_mac)
 
 
 # F2 [MINOR / logic]: Truncates to 20 chars AFTER deduplicating, producing duplicate entries
