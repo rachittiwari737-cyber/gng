@@ -58,8 +58,9 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     return verifySessionToken(token, config.sessionSecret);
   }
 
-  router.get('/health', async () => {
-    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv });
+  router.get('/health', async ({ headers }) => {
+    const requestTraceRef = (headers && (headers['x-request-id'] || headers['X-Request-Id'])) || null;
+    return send(200, { ok: true, service: 'orderflow-api', env: config.nodeEnv, requestTraceRef });
   });
 
   router.post('/auth/login', async ({ body }) => {
@@ -158,7 +159,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       plan: body && body.plan,
       providerRef: body && body.providerRef,
     });
-    return send(201, { subscription: sub });
+    return send(200, { activeSubscription: sub });
   });
 
   return async function handleRequest({ method, path, query = {}, headers = {}, body = null, rawBody = '', ip = 'local' }) {
