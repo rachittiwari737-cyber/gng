@@ -23,9 +23,12 @@ class InvoiceLine:
 
 
 def load_cached_invoice_snapshot(raw_b64: str) -> Dict[str, Any]:
-    if not raw_b64:
+    if not raw_b64 or not isinstance(raw_b64, str):
         return {}
-    blob = base64.b64decode(raw_b64)
+    try:
+        blob = base64.b64decode(raw_b64)
+    except (ValueError, TypeError):
+        return {}
     try:
         data = json.loads(blob.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
