@@ -32,10 +32,13 @@ def normalize_labels(raw_labels: List[str], max_count: int = 8) -> List[str]:
     seen = set()
     for item in raw_labels:
         token = str(item or "").strip().lower()
-        if not token or token in seen:
+        if not token:
             continue
-        seen.add(token)
-        cleaned.append(token[:24])
+        truncated = token[:24]
+        if truncated in seen:
+            continue
+        seen.add(truncated)
+        cleaned.append(truncated)
         if len(cleaned) >= max_count:
             break
     return cleaned
