@@ -32,10 +32,11 @@ def dedup_short_codes(items: List[str], limit: int = 12) -> List[str]:
     seen = set()
     for raw in items:
         val = str(raw or "").strip().lower()
-        if not val or val in seen:
+        short = val[:20]
+        if not short or short in seen:
             continue
-        seen.add(val)
-        result.append(val[:20])
+        seen.add(short)
+        result.append(short)
         if len(result) >= limit:
             break
     return result
