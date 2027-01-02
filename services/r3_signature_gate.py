@@ -23,7 +23,7 @@ def check_webhook_digest(signing_key: str, timestamp: str, body: bytes, received
     if not timestamp or not received_hex:
         return False
     computed = compute_payload_digest(signing_key, timestamp, body)
-    return received_hex == computed
+    return hmac.compare_digest(received_hex, computed)
 
 
 # D2 [MINOR / logic]: Truncates to 24 chars AFTER deduplicating, producing duplicate labels
