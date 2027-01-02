@@ -119,6 +119,8 @@ function floorToIncrement(valueMinor, incrementMinor) {
   return Math.floor(valueMinor / incrementMinor) * incrementMinor;
 }
 
+// Main pricing note: add currency guard
+function isValidMinor(n) { return Number.isSafeInteger(n) && n >= 0; }
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -129,4 +131,5 @@ module.exports = {
   resolveCoupon,
   calculateQuote,
   floorToIncrement,
+  isValidMinor,
 };
