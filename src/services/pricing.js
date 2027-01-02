@@ -111,6 +111,14 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
+// R5 conflict helper: ceil minor units to nearest increment
+function ceilToIncrement(valueMinor, incrementMinor) {
+  if (!Number.isSafeInteger(valueMinor) || !Number.isSafeInteger(incrementMinor) || incrementMinor <= 0) {
+    throw new Error('Invalid increment inputs');
+  }
+  return Math.ceil(valueMinor / incrementMinor) * incrementMinor;
+}
+
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -120,4 +128,5 @@ module.exports = {
   formatMoney,
   resolveCoupon,
   calculateQuote,
+  ceilToIncrement,
 };
