@@ -40,9 +40,16 @@ export async function dispatchPartnerPayout(
   store: PayoutStore,
   item: PayoutItem,
 ): Promise<PayoutOutcome> {
-  if (!item.payoutId || item.amountMinor <= 0) {
+  if (
+    !item.payoutId ||
+    !item.partnerId ||
+    !item.currency ||
+    !Number.isInteger(item.amountMinor) ||
+    item.amountMinor <= 0
+  ) {
     return { payoutId: item.payoutId || 'unknown', status: 'invalid' };
   }
+  assertSafeMinorAmount(item.amountMinor);
 
   const alreadyDone = await store.hasSettled(item.payoutId);
   if (alreadyDone) {
