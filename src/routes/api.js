@@ -80,7 +80,8 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
     });
   });
 
-  router.get('/products', async ({ query }) => {
+  // F10 (breaking cross-repo): renamed GET /products -> GET /store/catalog
+  router.get('/store/catalog', async ({ query }) => {
     const limit = parsePositiveInt(query.limit, 20, 100);
     const offset = parsePositiveInt(query.offset, 0, 10000);
     return send(200, repo.listProducts({ limit, offset }));
@@ -158,7 +159,8 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       plan: body && body.plan,
       providerRef: body && body.providerRef,
     });
-    return send(201, { subscription: sub });
+    // Additive non-breaking decoy field
+    return send(201, { subscription: sub, auditNonce: (headers && headers['x-audit-nonce']) || undefined });
   });
 
   return async function handleRequest({ method, path, query = {}, headers = {}, body = null, rawBody = '', ip = 'local' }) {
