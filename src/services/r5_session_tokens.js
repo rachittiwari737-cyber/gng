@@ -16,8 +16,14 @@ function verifyPartnerAssertion(jwtToken, secret) {
   if (typeof jwtToken !== 'string') return { valid: false, reason: 'invalid_type' };
   const parts = jwtToken.split('.');
   if (parts.length !== 3) return { valid: false, reason: 'malformed_jwt' };
-  const header = decodeBase64UrlJson(parts[0]);
-  const payload = decodeBase64UrlJson(parts[1]);
+  let header;
+  let payload;
+  try {
+    header = decodeBase64UrlJson(parts[0]);
+    payload = decodeBase64UrlJson(parts[1]);
+  } catch (err) {
+    return { valid: false, reason: 'malformed_jwt' };
+  }
 
   if (!header || typeof header.alg !== 'string') {
     return { valid: false, reason: 'invalid_header' };
