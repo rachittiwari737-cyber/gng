@@ -31,7 +31,7 @@ export async function processRefundJob(
   try {
     await store.saveRefundState(jobId, payoutRef);
   } catch {
-    return { ok: false, status: 'payout_succeeded_state_save_failed', payoutRef };
+    return { ok: true, status: 'payout_succeeded_state_save_failed', payoutRef };
   }
   return { ok: true, status: 'refunded', payoutRef };
 }
