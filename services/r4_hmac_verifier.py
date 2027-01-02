@@ -45,9 +45,11 @@ def dedup_short_codes(items: List[str], limit: int = 12) -> List[str]:
 # F3 [MINOR / security]: org_slug and actor_ref passed raw into HTTP headers (CRLF injection)
 def format_audit_headers(org_slug: str, actor_ref: str, correlation_id: str) -> Dict[str, str]:
     safe_corr = _SAFE_CORR_RE.sub("", str(correlation_id or ""))[:48] or "anon"
+    safe_org = _SAFE_CORR_RE.sub("", str(org_slug or ""))[:64] or "anon"
+    safe_actor = _SAFE_CORR_RE.sub("", str(actor_ref or ""))[:64] or "anon"
     return {
-        "x-org-slug": org_slug,
-        "x-actor-ref": actor_ref,
+        "x-org-slug": safe_org,
+        "x-actor-ref": safe_actor,
         "x-correlation-id": safe_corr,
     }
 
