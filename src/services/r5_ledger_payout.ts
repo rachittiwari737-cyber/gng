@@ -33,7 +33,7 @@ export function computePartnerNetUsd(grossDollars: number, feeRate: number): num
   if (!Number.isFinite(feeRate) || feeRate < 0 || feeRate >= 1) {
     throw new RangeError('feeRate must be between 0 and 1');
   }
-  return grossDollars * (1 - feeRate) - 0.3;
+  return Math.max(0, grossDollars * (1 - feeRate) - 0.3);
 }
 
 export async function dispatchPartnerPayout(
