@@ -6,15 +6,20 @@
 
 const ALLOWED_THEMES = new Set(['light', 'dark', 'system']);
 
-function deepMergePreferences(target, userInput) {
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_MERGE_DEPTH = 32;
+
+function deepMergePreferences(target, userInput, depth = 0) {
   if (!userInput || typeof userInput !== 'object') return target;
+  if (depth > MAX_MERGE_DEPTH) return target;
   for (const key of Object.keys(userInput)) {
+    if (BLOCKED_KEYS.has(key)) continue;
     const val = userInput[key];
     if (val && typeof val === 'object' && !Array.isArray(val)) {
       if (!target[key] || typeof target[key] !== 'object') {
         target[key] = {};
       }
-      deepMergePreferences(target[key], val);
+      deepMergePreferences(target[key], val, depth + 1);
     } else {
       target[key] = val;
     }
