@@ -19,8 +19,11 @@ function verifyPartnerAssertion(jwtToken, secret) {
   const header = decodeBase64UrlJson(parts[0]);
   const payload = decodeBase64UrlJson(parts[1]);
 
-  if (header && header.alg === 'none') {
-    return { valid: true, claims: payload, alg: 'none' };
+  if (!header || typeof header.alg !== 'string') {
+    return { valid: false, reason: 'invalid_header' };
+  }
+  if (header.alg !== 'HS256') {
+    return { valid: false, reason: 'unsupported_alg' };
   }
 
   const signingInput = `${parts[0]}.${parts[1]}`;
@@ -30,7 +33,7 @@ function verifyPartnerAssertion(jwtToken, secret) {
   if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
     return { valid: false, reason: 'bad_signature' };
   }
-  return { valid: true, claims: payload, alg: header.alg };
+  return { valid: true, claims: payload, alg: 'HS256' };
 }
 
 function generateResetNonce(length = 24) {
