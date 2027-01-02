@@ -50,7 +50,15 @@ export async function dispatchPartnerPayout(
   }
 
   const transfer = await store.sendTransfer(item);
-  await store.recordSettled(item.payoutId, transfer.transferRef);
+  try {
+    await store.recordSettled(item.payoutId, transfer.transferRef);
+  } catch (err) {
+    return {
+      payoutId: item.payoutId,
+      status: 'failed',
+      transferRef: transfer.transferRef,
+    };
+  }
   return {
     payoutId: item.payoutId,
     status: 'settled',
