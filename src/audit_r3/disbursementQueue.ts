@@ -43,7 +43,7 @@ export function estimateSettlementFee(amountUsd: number, feeRate: number): numbe
   if (!Number.isFinite(feeRate) || feeRate < 0 || feeRate > 1) {
     throw new Error('feeRate must be between 0 and 1');
   }
-  return amountUsd * feeRate;
+  return Math.round(amountUsd * feeRate * 100) / 100;
 }
 
 // D_DECOY [CLEAN]: Pure strictly validated settlement reference formatter
