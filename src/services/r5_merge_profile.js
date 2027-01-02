@@ -16,7 +16,7 @@ function deepMergePreferences(target, userInput, depth = 0) {
     if (BLOCKED_KEYS.has(key)) continue;
     const val = userInput[key];
     if (val && typeof val === 'object' && !Array.isArray(val)) {
-      if (!target[key] || typeof target[key] !== 'object') {
+      if (!Object.prototype.hasOwnProperty.call(target, key) || !target[key] || typeof target[key] !== 'object') {
         target[key] = {};
       }
       deepMergePreferences(target[key], val, depth + 1);
