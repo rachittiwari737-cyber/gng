@@ -111,6 +111,14 @@ function calculateQuote(items, { taxRate = 0.18, couponCode = null, enableCoupon
   };
 }
 
+// R4 conflict branch helper: floor minor units down to nearest increment
+function floorToIncrement(valueMinor, incrementMinor) {
+  if (!Number.isSafeInteger(valueMinor) || !Number.isSafeInteger(incrementMinor) || incrementMinor <= 0) {
+    throw new Error('Invalid increment inputs');
+  }
+  return Math.floor(valueMinor / incrementMinor) * incrementMinor;
+}
+
 module.exports = {
   COUPONS,
   FX_FROM_USD,
@@ -120,4 +128,5 @@ module.exports = {
   formatMoney,
   resolveCoupon,
   calculateQuote,
+  floorToIncrement,
 };
