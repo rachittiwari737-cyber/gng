@@ -21,13 +21,18 @@ export async function dispatchSettlement(
   if (done) {
     return { ok: false, reason: 'already_settled' };
   }
+  let transferRef: string;
   try {
-    const transferRef = await ledger.sendTransfer(batchId, amountMinor);
-    await ledger.recordSettled(batchId, transferRef);
-    return { ok: true, transferRef };
+    transferRef = await ledger.sendTransfer(batchId, amountMinor);
   } catch {
     return { ok: false, reason: 'transfer_error' };
   }
+  try {
+    await ledger.recordSettled(batchId, transferRef);
+  } catch {
+    return { ok: false, transferRef, reason: 'record_error' };
+  }
+  return { ok: true, transferRef };
 }
 
 // D8 [MINOR-MAJOR / logic]: Unrounded floating-point currency math (re-test S4)
