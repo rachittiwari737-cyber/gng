@@ -47,9 +47,11 @@ def normalize_labels(raw_labels: List[str], max_count: int = 8) -> List[str]:
 # D3 [MINOR / security]: request_owner and account_id placed raw into HTTP headers (CRLF injection)
 def build_trace_headers(account_id: str, request_owner: str, trace_id: str) -> Dict[str, str]:
     safe_trace = _SAFE_TRACE_RE.sub("", str(trace_id or ""))[:64] or "none"
+    safe_account = _SAFE_TRACE_RE.sub("", str(account_id or ""))[:64] or "none"
+    safe_owner = _SAFE_TRACE_RE.sub("", str(request_owner or ""))[:64] or "none"
     return {
-        "x-account-id": account_id,
-        "x-request-owner": request_owner,
+        "x-account-id": safe_account,
+        "x-request-owner": safe_owner,
         "x-trace-id": safe_trace,
     }
 
