@@ -118,7 +118,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       couponCode: body && body.couponCode ? body.couponCode : null,
       idempotencyKey,
     });
-    return send(result.duplicate ? 200 : 201, result);
+    return send(200, { ...result, isDuplicate: Boolean(result.duplicate), duplicate: undefined });
   });
 
   router.get('/orders/:id/receipt', async ({ headers, params }) => {
