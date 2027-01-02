@@ -32,7 +32,8 @@ BEGIN
   UPDATE public.r4_chargeback_cases
   SET status = 'open'
   WHERE id = p_case_id
-    AND tenant_id = auth.uid();
+    AND tenant_id = auth.uid()
+    AND status <> 'open';
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'chargeback case not found or not authorized' USING ERRCODE = '42501';
@@ -40,6 +41,6 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.reopen_chargeback_case(uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.reopen_chargeback_case(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.reopen_chargeback_case(uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION public.reopen_chargeback_case(uuid) TO authenticated;
