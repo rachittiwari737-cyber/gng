@@ -159,7 +159,7 @@ function createApiHandler({ config, repo, orderService, billingService, logger }
       plan: body && body.plan,
       providerRef: body && body.providerRef,
     });
-    return send(200, { activeSubscription: sub });
+    return send(201, { subscription: sub });
   });
 
   return async function handleRequest({ method, path, query = {}, headers = {}, body = null, rawBody = '', ip = 'local' }) {
