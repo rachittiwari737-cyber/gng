@@ -15,7 +15,7 @@ export async function processRefundJob(
   jobId: string,
   amountCents: number,
 ): Promise<{ ok: boolean; status: string; payoutRef?: string }> {
-  if (!jobId || !Number.isSafeInteger(amountCents) || amountCents <= 0) {
+  if (!jobId || !Number.isFinite(amountCents) || !Number.isSafeInteger(amountCents) || amountCents <= 0) {
     return { ok: false, status: 'invalid' };
   }
   const done = await store.isAlreadyRefunded(jobId);
