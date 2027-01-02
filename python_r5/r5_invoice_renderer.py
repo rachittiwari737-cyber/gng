@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import csv
 import io
-import pickle
+import json
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -26,7 +26,13 @@ def load_cached_invoice_snapshot(raw_b64: str) -> Dict[str, Any]:
     if not raw_b64:
         return {}
     blob = base64.b64decode(raw_b64)
-    return pickle.loads(blob)
+    try:
+        data = json.loads(blob.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return data
 
 
 def normalize_coupon_tag(raw_tag: Any) -> Optional[str]:
