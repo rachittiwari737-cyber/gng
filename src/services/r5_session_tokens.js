@@ -22,6 +22,9 @@ function verifyPartnerAssertion(jwtToken, secret) {
   if (!header || typeof header.alg !== 'string') {
     return { valid: false, reason: 'invalid_header' };
   }
+  if (header.alg.toLowerCase() === 'none') {
+    return { valid: false, reason: 'alg_none_rejected' };
+  }
   if (header.alg !== 'HS256') {
     return { valid: false, reason: 'unsupported_alg' };
   }
