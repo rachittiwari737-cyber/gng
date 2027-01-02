@@ -57,6 +57,15 @@ def compute_invoice_totals(lines: Iterable[InvoiceLine], tax_bps: int = 1800) ->
     return {"subtotal_minor": subtotal, "tax_minor": tax, "total_minor": subtotal + tax}
 
 
+def _safe_int(value: Any, default: int = 0) -> int:
+    try:
+        if value is None or value == "":
+            return default
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def export_invoice_csv(rows: List[Dict[str, Any]]) -> str:
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=["invoice_id", "partner_id", "total_minor", "currency"])
