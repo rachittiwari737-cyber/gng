@@ -30,7 +30,7 @@ CREATE OR REPLACE FUNCTION public.r5_record_payout(
 )
 RETURNS uuid
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 AS $$
 DECLARE
   v_id uuid;
